@@ -1,0 +1,293 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "john_doe",
+      "email": "john@example.com",
+      "password": "password123",
+      "created_at": "2025-02-28T12:00:00Z"
+    },
+    {
+      "id": 2,
+      "username": "jane_smith",
+      "email": "jane@example.com",
+      "password": "password123",
+      "created_at": "2025-02-28T12:30:00Z"
+    }
+  ],
+  "boards": [
+    {
+      "id": 101,
+      "user_id": 1,
+      "title": "Dự án Website",
+      "description": "Quản lý tiến độ dự án website",
+      "backdrop": "/images/item-4.jpg",
+      "is_starred": true,
+      "created_at": "2025-02-28T12:30:00Z"
+    },
+    {
+      "id": 102,
+      "user_id": 1,
+      "title": "Học tập",
+      "description": "Quản lý các môn học và bài tập",
+      "backdrop": "/images/item-3.jpg",
+      "is_starred": true,
+      "created_at": "2025-02-28T13:00:00Z"
+    },
+    {
+      "id": 103,
+      "user_id": 2,
+      "title": "Công việc",
+      "description": "Quản lý công việc hàng ngày",
+      "backdrop": "https://images.unsplash.com/photo-1557683311-eac922347aa1?w=800&h=600&fit=crop",
+      "is_starred": true,
+      "created_at": "2025-02-28T13:30:00Z"
+    },
+    {
+      "id": 1760853711048,
+      "user_id": 1,
+      "title": "test",
+      "description": "",
+      "backdrop": "/images/item-1.jpg",
+      "is_starred": false,
+      "created_at": "2025-10-19T06:01:51.048Z"
+    },
+    {
+      "id": 1760854711346,
+      "user_id": 1,
+      "title": "hihi",
+      "description": "",
+      "backdrop": "/images/item-1.jpg",
+      "is_starred": false,
+      "created_at": "2025-10-19T06:18:31.346Z"
+    },
+    {
+      "id": 1760859831325,
+      "user_id": 1,
+      "title": "uỳugu",
+      "description": "",
+      "backdrop": "#519839",
+      "is_starred": false,
+      "created_at": "2025-10-19T07:43:51.325Z"
+    }
+  ],
+  "lists": [
+    {
+      "id": 201,
+      "board_id": 101,
+      "title": "Việc cần làm",
+      "created_at": "2025-02-28T13:00:00Z"
+    },
+    {
+      "id": 202,
+      "board_id": 101,
+      "title": "Đang làm",
+      "created_at": "2025-02-28T13:15:00Z"
+    },
+    {
+      "id": 203,
+      "board_id": 101,
+      "title": "Hoàn thành",
+      "created_at": "2025-02-28T13:30:00Z"
+    },
+    {
+      "id": 204,
+      "board_id": 102,
+      "title": "Môn học",
+      "created_at": "2025-02-28T14:00:00Z"
+    },
+    {
+      "id": 205,
+      "board_id": 102,
+      "title": "Bài tập",
+      "created_at": "2025-02-28T14:15:00Z"
+    },
+    {
+      "id": 206,
+      "board_id": 103,
+      "title": "Ưu tiên cao",
+      "created_at": "2025-02-28T14:30:00Z"
+    },
+    {
+      "id": 207,
+      "board_id": 103,
+      "title": "Thường xuyên",
+      "created_at": "2025-02-28T14:45:00Z"
+    },
+    {
+      "id": 1760873621381,
+      "board_id": 101,
+      "title": "test",
+      "created_at": "2025-10-19T11:33:41.381Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 301,
+      "list_id": 201,
+      "title": "Thiết kế giao diện",
+      "description": "Tạo wireframe cho trang chủ",
+      "status": "pending",
+      "due_date": "2025-03-05T23:59:59Z",
+      "created_at": "2025-02-28T13:30:00Z"
+    },
+    {
+      "id": 302,
+      "list_id": 201,
+      "title": "Viết API",
+      "description": "Tạo các endpoint cho backend",
+      "status": "pending",
+      "due_date": "2025-03-10T23:59:59Z",
+      "created_at": "2025-02-28T13:45:00Z"
+    },
+    {
+      "id": 303,
+      "list_id": 202,
+      "title": "Code frontend",
+      "description": "Implement các component React",
+      "status": "pending",
+      "due_date": "2025-03-15T23:59:59Z",
+      "created_at": "2025-02-28T14:00:00Z"
+    },
+    {
+      "id": 304,
+      "list_id": 203,
+      "title": "Setup project",
+      "description": "Khởi tạo dự án và cài đặt dependencies",
+      "status": "pending",
+      "due_date": "2025-03-01T06:59:59+07:00",
+      "created_at": "2025-02-28T12:00:00Z"
+    },
+    {
+      "id": 305,
+      "list_id": 204,
+      "title": "React",
+      "description": "Học React và TypeScript",
+      "status": "pending",
+      "due_date": "2025-03-20T23:59:59Z",
+      "created_at": "2025-02-28T14:30:00Z"
+    },
+    {
+      "id": 306,
+      "list_id": 204,
+      "title": "Redux",
+      "description": "Học Redux Toolkit",
+      "status": "pending",
+      "due_date": "2025-03-25T23:59:59Z",
+      "created_at": "2025-02-28T14:45:00Z"
+    },
+    {
+      "id": 307,
+      "list_id": 205,
+      "title": "Bài tập React",
+      "description": "Làm bài tập về hooks và state",
+      "status": "pending",
+      "due_date": "2025-03-12T23:59:59Z",
+      "created_at": "2025-02-28T15:00:00Z"
+    },
+    {
+      "id": 308,
+      "list_id": 206,
+      "title": "Meeting với khách hàng",
+      "description": "Thảo luận về yêu cầu dự án",
+      "status": "pending",
+      "due_date": "2025-03-01T10:00:00Z",
+      "created_at": "2025-02-28T15:15:00Z"
+    },
+    {
+      "id": 309,
+      "list_id": 207,
+      "title": "Check email",
+      "description": "Kiểm tra và trả lời email",
+      "status": "pending",
+      "due_date": "2025-03-01T09:00:00Z",
+      "created_at": "2025-02-28T15:30:00Z"
+    },
+    {
+      "id": 310,
+      "list_id": 207,
+      "title": "Cập nhật báo cáo",
+      "description": "Viết báo cáo tuần",
+      "status": "complete",
+      "due_date": "2025-02-28T17:00:00Z",
+      "created_at": "2025-02-28T16:00:00Z"
+    },
+    {
+      "id": 1760875845007,
+      "list_id": 202,
+      "title": "Setup",
+      "description": "setup",
+      "status": "pending",
+      "due_date": "2025-10-19T19:10:43+07:00",
+      "created_at": "2025-10-19T12:10:45.007Z"
+    }
+  ],
+  "tags": [
+    {
+      "id": 401,
+      "task_id": 301,
+      "content": "Urgent",
+      "color": "#ff4d4f"
+    },
+    {
+      "id": 402,
+      "task_id": 301,
+      "content": "Design",
+      "color": "#52c41a"
+    },
+    {
+      "id": 403,
+      "task_id": 302,
+      "content": "Backend",
+      "color": "#1890ff"
+    },
+    {
+      "id": 404,
+      "task_id": 303,
+      "content": "Frontend",
+      "color": "#722ed1"
+    },
+    {
+      "id": 405,
+      "task_id": 304,
+      "content": "Setup",
+      "color": "#fa8c16"
+    },
+    {
+      "id": 406,
+      "task_id": 305,
+      "content": "Learning",
+      "color": "#13c2c2"
+    },
+    {
+      "id": 407,
+      "task_id": 306,
+      "content": "Learning",
+      "color": "#13c2c2"
+    },
+    {
+      "id": 408,
+      "task_id": 307,
+      "content": "Homework",
+      "color": "#eb2f96"
+    },
+    {
+      "id": 409,
+      "task_id": 308,
+      "content": "Meeting",
+      "color": "#fa541c"
+    },
+    {
+      "id": 410,
+      "task_id": 309,
+      "content": "Daily",
+      "color": "#2f54eb"
+    },
+    {
+      "id": 411,
+      "task_id": 310,
+      "content": "Report",
+      "color": "#52c41a"
+    }
+  ]
+}
