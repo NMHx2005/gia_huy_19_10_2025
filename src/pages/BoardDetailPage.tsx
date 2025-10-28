@@ -4,7 +4,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined, SearchOutli
 import { useParams, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState, AppDispatch } from '../store'
-import { fetchBoards } from '../store/slices/boardsSlice'
+import { fetchBoards, toggleStarBoard } from '../store/slices/boardsSlice'
 import { fetchLists, createList, updateList, deleteList } from '../store/slices/listsSlice'
 import { fetchTasks, createTask, updateTask, deleteTask, toggleTaskStatus } from '../store/slices/tasksSlice'
 import { fetchTags, createTag, updateTag, deleteTag } from '../store/slices/tagsSlice'
@@ -35,11 +35,15 @@ const BoardDetailPage: React.FC = () => {
     const [editTaskModalVisible, setEditTaskModalVisible] = useState(false)
     const [deleteTaskModalVisible, setDeleteTaskModalVisible] = useState(false)
     const [filterModalVisible, setFilterModalVisible] = useState(false)
+    const [createLabelModalVisible, setCreateLabelModalVisible] = useState(false)
+    const [selectLabelModalVisible, setSelectLabelModalVisible] = useState(false)
     const [selectedList, setSelectedList] = useState<List | null>(null)
     const [selectedTask, setSelectedTask] = useState<Task | null>(null)
     const [taskFilter, setTaskFilter] = useState<TaskFilter>({})
     const [filteredTasks, setFilteredTasks] = useState<Task[]>([])
     const [selectedTags, setSelectedTags] = useState<string[]>([])
+    const [newLabelName, setNewLabelName] = useState('')
+    const [selectedLabelColor, setSelectedLabelColor] = useState<string>('#bbf4d4')
 
     const [createListForm] = Form.useForm()
     const [editListForm] = Form.useForm()
@@ -218,6 +222,24 @@ const BoardDetailPage: React.FC = () => {
         }
     }
 
+    const handleToggleStar = async () => {
+        if (!currentBoard) return
+
+        try {
+            await dispatch(toggleStarBoard({
+                id: currentBoard.id,
+                isStarred: !currentBoard.is_starred
+            })).unwrap()
+
+            // Update local state immediately for better UX
+            setCurrentBoard(prev => prev ? { ...prev, is_starred: !prev.is_starred } : null)
+
+            message.success(currentBoard.is_starred ? 'Đã bỏ khỏi danh sách yêu thích' : 'Đã thêm vào danh sách yêu thích')
+        } catch (error: any) {
+            message.error(error || 'Cập nhật trạng thái yêu thích thất bại!')
+        }
+    }
+
     const handleApplyFilter = (values: any) => {
         // Get selected checkboxes for status
         const statusCheckboxes = document.querySelectorAll('input[name="status"]:checked') as NodeListOf<HTMLInputElement>
@@ -246,6 +268,41 @@ const BoardDetailPage: React.FC = () => {
 
     const getTaskTags = (taskId: number) => {
         return tags.filter(tag => tag.task_id === taskId)
+    }
+
+    const handleCreateLabel = async () => {
+        if (!newLabelName.trim()) {
+            message.error('Vui lòng nhập tên label!')
+            return
+        }
+
+        try {
+            const newTag = await dispatch(createTag({
+                content: newLabelName,
+                color: selectedLabelColor,
+                task_id: null
+            })).unwrap()
+
+            // Nếu đang trong Create Task Modal, tự động thêm label mới vào selectedTags
+            if (createTaskModalVisible && newTag) {
+                setSelectedTags([...selectedTags, newTag.content])
+            }
+
+            message.success('Tạo label thành công!')
+            setCreateLabelModalVisible(false)
+            setNewLabelName('')
+            setSelectedLabelColor('#bbf4d4')
+        } catch (error: any) {
+            message.error(error || 'Tạo label thất bại!')
+        }
+    }
+
+    const handleSelectLabel = (tagContent: string) => {
+        if (selectedTags.includes(tagContent)) {
+            setSelectedTags(selectedTags.filter(t => t !== tagContent))
+        } else {
+            setSelectedTags([...selectedTags, tagContent])
+        }
     }
 
     if (!currentBoard) {
@@ -312,15 +369,17 @@ const BoardDetailPage: React.FC = () => {
                     <Button
                         type="text"
                         icon={<StarOutlined />}
+                        onClick={handleToggleStar}
                         style={{
                             width: '32px',
                             height: '32px',
                             borderRadius: '3px',
                             border: 'none',
-                            color: '#172b4d',
+                            color: currentBoard?.is_starred ? '#ffab00' : '#172b4d',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'center',
+                            cursor: 'pointer'
                         }}
                         onMouseEnter={(e) => {
                             e.currentTarget.style.background = 'rgba(0, 0, 0, 0.1)'
@@ -472,6 +531,7 @@ const BoardDetailPage: React.FC = () => {
                 display: 'flex',
                 gap: isMobile ? '12px' : '24px',
                 overflowX: 'auto',
+                flexWrap: 'wrap',
                 paddingBottom: isMobile ? '8px' : '16px',
                 minHeight: isMobile ? '400px' : '670px'
             }}>
@@ -482,19 +542,21 @@ const BoardDetailPage: React.FC = () => {
                         style={{
                             minWidth: isMobile ? '200px' : '272px',
                             width: isMobile ? '200px' : '272px',
-                            background: '#f1f3f5',
+                            background: 'rgb(240, 241, 243)', // #F0F1F3 from Figma
                             borderRadius: '12px',
-                            padding: isMobile ? '6px' : '8px',
-                            boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)'
+                            padding: '8px',
+                            boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)',
+                            height: '310px',
+                            display: 'flex',
+                            flexDirection: 'column'
                         }}
                     >
                         {/* List Header */}
                         <div style={{
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: '8px',
-                            padding: '0 4px'
+                            gap: '8px',
+                            marginBottom: '0'
                         }}>
                             <Input
                                 value={list.title}
@@ -506,7 +568,7 @@ const BoardDetailPage: React.FC = () => {
                                     color: '#172b4d',
                                     padding: '8px 12px',
                                     flex: 1,
-                                    marginRight: '8px'
+                                    height: '32px'
                                 }}
                                 onBlur={(e) => {
                                     if (e.target.value !== list.title) {
@@ -516,56 +578,63 @@ const BoardDetailPage: React.FC = () => {
                                     }
                                 }}
                             />
-                            <div style={{ display: 'flex', gap: '4px' }}>
-                                <Dropdown
-                                    overlay={
-                                        <Menu
-                                            items={[
-                                                {
-                                                    key: 'edit',
-                                                    label: 'Chỉnh sửa danh sách',
-                                                    icon: <EditOutlined />,
-                                                    onClick: (e) => {
-                                                        e?.domEvent?.stopPropagation?.()
-                                                        setSelectedList(list)
-                                                        editListForm.setFieldsValue({ title: list.title })
-                                                        setEditListModalVisible(true)
-                                                    }
-                                                },
-                                                {
-                                                    key: 'delete',
-                                                    label: 'Xóa danh sách',
-                                                    icon: <DeleteOutlined />,
-                                                    danger: true,
-                                                    onClick: (e) => {
-                                                        e?.domEvent?.stopPropagation?.()
-                                                        setSelectedList(list)
-                                                        setDeleteListModalVisible(true)
-                                                    }
-                                                }
-                                            ]}
-                                        />
-                                    }
-                                    trigger={['click']}
-                                    placement="bottomRight"
-                                >
-                                    <Button
-                                        type="text"
-                                        icon={<MoreOutlined />}
-                                        style={{
-                                            width: '32px',
-                                            height: '32px',
-                                            borderRadius: '8px',
-                                            border: 'none',
-                                            color: '#6b778c'
-                                        }}
-                                        onClick={(e) => {
-                                            e.stopPropagation()
-                                        }}
-                                    />
-                                </Dropdown>
-                            </div>
+                            <Dropdown
+                                menu={{
+                                    items: [
+                                        {
+                                            key: 'edit',
+                                            label: 'Chỉnh sửa danh sách',
+                                            icon: <EditOutlined />,
+                                            onClick: (e) => {
+                                                e?.domEvent?.stopPropagation?.()
+                                                setSelectedList(list)
+                                                editListForm.setFieldsValue({ title: list.title })
+                                                setEditListModalVisible(true)
+                                            }
+                                        },
+                                        {
+                                            key: 'delete',
+                                            label: 'Xóa danh sách',
+                                            icon: <DeleteOutlined />,
+                                            danger: true,
+                                            onClick: (e) => {
+                                                e?.domEvent?.stopPropagation?.()
+                                                setSelectedList(list)
+                                                setDeleteListModalVisible(true)
+                                            }
+                                        }
+                                    ]
+                                }}
+                                trigger={['click']}
+                                placement="bottomRight"
+                            >
+                                <Button
+                                    type="text"
+                                    icon={<MoreOutlined />}
+                                    style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '8px',
+                                        border: 'none',
+                                        color: '#626f86',
+                                        padding: 0,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                    }}
+                                />
+                            </Dropdown>
                         </div>
+
+                        {/* Separator */}
+                        <div style={{
+                            height: '8px',
+                            width: '100%',
+                            margin: '0 0 8px 0'
+                        }} />
 
                         {/* Tasks Container */}
                         <div style={{
@@ -573,7 +642,10 @@ const BoardDetailPage: React.FC = () => {
                             flexDirection: 'column',
                             gap: '8px',
                             marginBottom: '8px',
-                            padding: '0 4px'
+                            padding: '4px',
+                            flex: 1,
+                            overflowY: 'auto',
+                            overflowX: 'hidden'
                         }}>
                             {getTasksForList(list.id).map((task) => (
                                 <div
@@ -585,203 +657,244 @@ const BoardDetailPage: React.FC = () => {
                                         boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)',
                                         cursor: 'pointer',
                                         transition: 'all 0.2s ease',
-                                        position: 'relative'
+                                        position: 'relative',
+                                        minHeight: '36px',
+                                        overflow: 'hidden'
                                     }}
                                     onMouseEnter={(e) => {
                                         e.currentTarget.style.boxShadow = '0 2px 8px rgba(9, 30, 66, 0.15)'
-                                        // Show the more button when hovering over the card
-                                        const moreButton = e.currentTarget.querySelector('button[data-more-button]') as HTMLElement
-                                        if (moreButton) {
-                                            moreButton.style.opacity = '1'
-                                        }
+                                        const menu = e.currentTarget.querySelector('.task-card-menu') as HTMLElement
+                                        if (menu) menu.style.display = 'flex'
                                     }}
                                     onMouseLeave={(e) => {
                                         e.currentTarget.style.boxShadow = '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)'
-                                        // Hide the more button when leaving the card
-                                        const moreButton = e.currentTarget.querySelector('button[data-more-button]') as HTMLElement
-                                        if (moreButton) {
-                                            moreButton.style.opacity = '0'
-                                        }
-                                    }}
-                                    onClick={() => {
-                                        setSelectedTask(task)
-                                        editTaskForm.setFieldsValue({
-                                            title: task.title,
-                                            description: task.description,
-                                            due_date: task.due_date ? dayjs(task.due_date) : undefined,
-                                            list_id: task.list_id
-                                        })
-                                        setEditTaskModalVisible(true)
+                                        const menu = e.currentTarget.querySelector('.task-card-menu') as HTMLElement
+                                        if (menu) menu.style.display = 'none'
                                     }}
                                 >
                                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                                         <div style={{ marginTop: '2px' }}>
-                                            <Checkbox
-                                                checked={task.status === 'complete'}
-                                                onChange={(e) => {
-                                                    e.stopPropagation()
-                                                    handleToggleTaskStatus(task)
-                                                }}
-                                                onClick={(e) => {
-                                                    e.stopPropagation()
-                                                }}
-                                                style={{
-                                                    width: '16px',
-                                                    height: '16px'
-                                                }}
-                                            />
+                                            {task.status === 'complete' ? (
+                                                <Checkbox
+                                                    checked={true}
+                                                    onChange={(e) => {
+                                                        e.stopPropagation()
+                                                        handleToggleTaskStatus(task)
+                                                    }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation()
+                                                    }}
+                                                    style={{
+                                                        width: '20px',
+                                                        height: '20px',
+                                                        borderRadius: '3px'
+                                                    }}
+                                                />
+                                            ) : (
+                                                <div
+                                                    onClick={(e) => {
+                                                        e.stopPropagation()
+                                                        handleToggleTaskStatus(task)
+                                                    }}
+                                                    style={{
+                                                        width: '20px',
+                                                        height: '20px',
+                                                        border: '2px solid transparent',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                />
+                                            )}
                                         </div>
-                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                cursor: 'pointer'
+                                            }}
+                                            onClick={() => {
+                                                setSelectedTask(task)
+                                                editTaskForm.setFieldsValue({
+                                                    title: task.title,
+                                                    description: task.description,
+                                                    due_date: task.due_date ? dayjs(task.due_date) : undefined,
+                                                    list_id: task.list_id
+                                                })
+                                                setEditTaskModalVisible(true)
+                                            }}
+                                        >
                                             <div style={{
                                                 fontSize: '14px',
                                                 color: task.status === 'complete' ? '#6b778c' : '#172b4d',
                                                 textDecoration: task.status === 'complete' ? 'line-through' : 'none',
                                                 lineHeight: '20px',
-                                                marginBottom: '4px'
+                                                fontWeight: task.status === 'complete' ? 400 : 500
                                             }}>
                                                 {task.title}
                                             </div>
-                                            {task.description && (
-                                                <div style={{
-                                                    fontSize: '12px',
-                                                    color: '#6b778c',
-                                                    lineHeight: '16px',
-                                                    marginBottom: '4px'
-                                                }}>
-                                                    {task.description}
-                                                </div>
-                                            )}
-                                            {task.due_date && (
-                                                <div style={{ marginBottom: '8px' }}>
-                                                    <Text
-                                                        style={{
-                                                            fontSize: '12px',
-                                                            color: isOverdue(task.due_date) ? '#de350b' :
-                                                                isUpcoming(task.due_date) ? '#ffab00' : '#6b778c',
-                                                            fontWeight: 500
-                                                        }}
-                                                    >
-                                                        {formatDate(task.due_date)}
-                                                    </Text>
-                                                </div>
-                                            )}
-                                            {getTaskTags(task.id).length > 0 && (
-                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                                                    {getTaskTags(task.id).map((tag) => (
-                                                        <span
-                                                            key={tag.id}
-                                                            style={{
-                                                                background: tag.color || '#e4e6ea',
-                                                                color: '#172b4d',
-                                                                fontSize: '11px',
-                                                                padding: '2px 6px',
-                                                                borderRadius: '3px',
-                                                                fontWeight: 500
-                                                            }}
-                                                        >
-                                                            {tag.content}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            )}
                                         </div>
-                                        <Dropdown
-                                            overlay={
-                                                <Menu
-                                                    items={[
-                                                        {
-                                                            key: 'edit',
-                                                            label: 'Chỉnh sửa task',
-                                                            icon: <EditOutlined />,
-                                                            onClick: (e) => {
-                                                                e?.domEvent?.stopPropagation?.()
-                                                                setSelectedTask(task)
-                                                                editTaskForm.setFieldsValue({
-                                                                    title: task.title,
-                                                                    description: task.description,
-                                                                    due_date: task.due_date ? dayjs(task.due_date) : undefined,
-                                                                    list_id: task.list_id
-                                                                })
-                                                                setEditTaskModalVisible(true)
-                                                            }
-                                                        },
-                                                        {
-                                                            key: 'delete',
-                                                            label: 'Xóa task',
-                                                            icon: <DeleteOutlined />,
-                                                            danger: true,
-                                                            onClick: (e) => {
-                                                                e?.domEvent?.stopPropagation?.()
-                                                                setSelectedTask(task)
-                                                                setDeleteTaskModalVisible(true)
-                                                            }
-                                                        }
-                                                    ]}
-                                                />
-                                            }
-                                            trigger={['click']}
-                                            placement="bottomRight"
+                                        {/* Hover Menu */}
+                                        <div style={{
+                                            display: 'none',
+                                            position: 'absolute',
+                                            right: '8px',
+                                            top: '4px',
+                                            background: '#ffffff',
+                                            borderRadius: '4px',
+                                            boxShadow: '0 2px 8px rgba(9, 30, 66, 0.15)',
+                                            padding: '4px',
+                                            gap: '4px',
+                                            flexDirection: 'row'
+                                        }}
+                                            className="task-card-menu"
                                         >
-                                            <Button
-                                                type="text"
-                                                icon={<MoreOutlined />}
-                                                data-more-button
-                                                style={{
-                                                    position: 'absolute',
-                                                    top: '8px',
-                                                    right: '8px',
-                                                    width: '20px',
-                                                    height: '20px',
-                                                    padding: 0,
-                                                    border: 'none',
-                                                    color: '#6b778c',
-                                                    opacity: 0,
-                                                    transition: 'opacity 0.2s ease',
-                                                    background: 'rgba(255, 255, 255, 0.8)',
-                                                    borderRadius: '4px'
-                                                }}
+                                            {/* Mark Complete Button */}
+                                            <div
                                                 onClick={(e) => {
                                                     e.stopPropagation()
+                                                    handleToggleTaskStatus(task)
                                                 }}
-                                            />
-                                        </Dropdown>
+                                                style={{
+                                                    height: '24px',
+                                                    width: '24px',
+                                                    padding: 0,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    borderRadius: '4px',
+                                                    cursor: 'pointer',
+                                                    background: task.status === 'complete' ? '#e3fcef' : 'transparent',
+                                                    color: task.status === 'complete' ? '#22a06b' : '#626f86',
+                                                    transition: 'all 0.2s ease',
+                                                    flexShrink: 0
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.currentTarget.style.background = '#f4f5f7'
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.currentTarget.style.background = task.status === 'complete' ? '#e3fcef' : 'transparent'
+                                                }}
+                                            >
+                                                <CheckOutlined style={{ fontSize: '12px' }} />
+                                            </div>
+
+                                            {/* Edit Button */}
+                                            <div
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    setSelectedTask(task)
+                                                    editTaskForm.setFieldsValue({
+                                                        title: task.title,
+                                                        description: task.description,
+                                                        due_date: task.due_date ? dayjs(task.due_date) : undefined,
+                                                        list_id: task.list_id
+                                                    })
+                                                    setEditTaskModalVisible(true)
+                                                }}
+                                                style={{
+                                                    height: '24px',
+                                                    width: '24px',
+                                                    padding: 0,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    borderRadius: '4px',
+                                                    cursor: 'pointer',
+                                                    color: '#626f86',
+                                                    transition: 'all 0.2s ease',
+                                                    flexShrink: 0
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.currentTarget.style.background = '#f4f5f7'
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.currentTarget.style.background = 'transparent'
+                                                }}
+                                            >
+                                                <EditOutlined style={{ fontSize: '12px' }} />
+                                            </div>
+
+                                            {/* Delete Button */}
+                                            <div
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    setSelectedTask(task)
+                                                    setDeleteTaskModalVisible(true)
+                                                }}
+                                                style={{
+                                                    height: '24px',
+                                                    width: '24px',
+                                                    padding: 0,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    borderRadius: '4px',
+                                                    cursor: 'pointer',
+                                                    color: '#de350b',
+                                                    transition: 'all 0.2s ease',
+                                                    flexShrink: 0
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.currentTarget.style.background = '#feece8'
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.currentTarget.style.background = 'transparent'
+                                                }}
+                                            >
+                                                <DeleteOutlined style={{ fontSize: '12px' }} />
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                         </div>
 
                         {/* Add Task Button */}
-                        <div style={{ padding: '0 4px' }}>
-                            <Button
-                                type="text"
-                                icon={<PlusOutlined />}
+                        <div style={{
+                            marginTop: 'auto',
+                            paddingTop: '8px'
+                        }}>
+                            <div
+                                style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px',
+                                    cursor: 'pointer',
+                                    border: '2px dashed #d1d5db',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '8px',
+                                    transition: 'all 0.2s ease'
+                                }}
                                 onClick={() => {
                                     setSelectedList(list)
                                     setCreateTaskModalVisible(true)
                                 }}
-                                style={{
-                                    width: '100%',
-                                    height: '32px',
-                                    border: 'none',
-                                    background: 'transparent',
-                                    color: '#6b778c',
-                                    fontSize: '14px',
-                                    fontWeight: 500,
-                                    borderRadius: '8px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'flex-start',
-                                    gap: '8px'
-                                }}
                                 onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = '#e4e6ea'
+                                    e.currentTarget.style.borderColor = '#0c66e4'
+                                    e.currentTarget.style.background = '#f1f2f4'
                                 }}
                                 onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = 'transparent'
+                                    e.currentTarget.style.borderColor = '#d1d5db'
+                                    e.currentTarget.style.background = '#ffffff'
                                 }}
                             >
-                                Add a card
-                            </Button>
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    flex: 1
+                                }}>
+                                    <PlusOutlined style={{ fontSize: '16px', color: '#626f86' }} />
+                                    <span style={{
+                                        fontSize: '14px',
+                                        fontWeight: 500,
+                                        color: '#626f86'
+                                    }}>
+                                        Add a card
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 ))}
@@ -829,137 +942,231 @@ const BoardDetailPage: React.FC = () => {
             </div>
 
             {/* Create List Modal */}
-            <Modal
-                title="Tạo danh sách mới"
-                open={createListModalVisible}
-                onCancel={() => {
-                    setCreateListModalVisible(false)
-                    createListForm.resetFields()
+            {createListModalVisible && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.45)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                 }}
-                footer={null}
-                style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
-                styles={{
-                    header: {
-                        borderBottom: '1px solid #e4e6ea',
-                        paddingBottom: '16px',
-                        marginBottom: '24px'
-                    },
-                    body: { padding: '0' }
-                }}
-            >
-                <Form form={createListForm} onFinish={handleCreateList}>
-                    <Form.Item
-                        name="title"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Tiêu đề</span>}
-                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
-                        style={{ marginBottom: '24px' }}
-                    >
-                        <Input
-                            placeholder="Nhập tiêu đề danh sách"
-                            style={{
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-                        <Button
-                            onClick={() => setCreateListModalVisible(false)}
-                            style={{
-                                marginRight: 8,
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                color: '#6b778c',
-                                fontWeight: 500
-                            }}
-                        >
-                            Hủy
-                        </Button>
-                        <Button
-                            type="primary"
-                            htmlType="submit"
-                            loading={listsLoading}
-                            style={{
-                                borderRadius: '8px',
-                                background: '#0052cc',
-                                border: 'none',
-                                fontWeight: 500
-                            }}
-                        >
-                            Tạo
-                        </Button>
-                    </Form.Item>
-                </Form>
-            </Modal>
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setCreateListModalVisible(false)
+                            createListForm.resetFields()
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#f1f3f5',
+                        borderRadius: '12px',
+                        padding: '8px',
+                        boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)',
+                        width: '272px',
+                        height: '88px',
+                        position: 'relative'
+                    }}>
+                        <Form form={createListForm} onFinish={handleCreateList}>
+                            <Form.Item
+                                name="title"
+                                style={{ marginBottom: '8px' }}
+                                rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
+                            >
+                                <Input
+                                    placeholder="Enter list name…"
+                                    style={{
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        background: '#ffffff',
+                                        padding: '6px 12px',
+                                        fontSize: '14px',
+                                        color: '#172b4d',
+                                        height: '32px',
+                                        boxShadow: 'inset 0 0 0 1px #858a94',
+                                        outline: 'none'
+                                    }}
+                                    autoFocus
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Escape') {
+                                            setCreateListModalVisible(false)
+                                            createListForm.resetFields()
+                                        }
+                                    }}
+                                />
+                            </Form.Item>
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                height: '32px'
+                            }}>
+                                <Button
+                                    type="primary"
+                                    htmlType="submit"
+                                    loading={listsLoading}
+                                    style={{
+                                        borderRadius: '3px',
+                                        background: '#0c66e4',
+                                        border: 'none',
+                                        color: '#ffffff',
+                                        fontSize: '14px',
+                                        fontWeight: 500,
+                                        height: '32px',
+                                        padding: '0 12px',
+                                        minWidth: '73px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Add list
+                                </Button>
+                                <Button
+                                    type="text"
+                                    onClick={() => {
+                                        setCreateListModalVisible(false)
+                                        createListForm.resetFields()
+                                    }}
+                                    style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '3px',
+                                        border: 'none',
+                                        background: 'transparent',
+                                        color: '#172b4d',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        padding: 0,
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    <CloseOutlined style={{ fontSize: '16px' }} />
+                                </Button>
+                            </div>
+                        </Form>
+                    </div>
+                </div>
+            )}
 
             {/* Edit List Modal */}
-            <Modal
-                title="Chỉnh sửa danh sách"
-                open={editListModalVisible}
-                onCancel={() => {
-                    setEditListModalVisible(false)
-                    setSelectedList(null)
-                    editListForm.resetFields()
+            {editListModalVisible && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.45)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                 }}
-                footer={null}
-                style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
-                styles={{
-                    header: {
-                        borderBottom: '1px solid #e4e6ea',
-                        paddingBottom: '16px',
-                        marginBottom: '24px'
-                    },
-                    body: { padding: '0' }
-                }}
-            >
-                <Form form={editListForm} onFinish={handleEditList}>
-                    <Form.Item
-                        name="title"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Tiêu đề</span>}
-                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
-                        style={{ marginBottom: '24px' }}
-                    >
-                        <Input
-                            placeholder="Nhập tiêu đề danh sách"
-                            style={{
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-                        <Button
-                            onClick={() => setEditListModalVisible(false)}
-                            style={{
-                                marginRight: 8,
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                color: '#6b778c',
-                                fontWeight: 500
-                            }}
-                        >
-                            Hủy
-                        </Button>
-                        <Button
-                            type="primary"
-                            htmlType="submit"
-                            loading={listsLoading}
-                            style={{
-                                borderRadius: '8px',
-                                background: '#0052cc',
-                                border: 'none',
-                                fontWeight: 500
-                            }}
-                        >
-                            Cập nhật
-                        </Button>
-                    </Form.Item>
-                </Form>
-            </Modal>
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setEditListModalVisible(false)
+                            setSelectedList(null)
+                            editListForm.resetFields()
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#f1f3f5',
+                        borderRadius: '12px',
+                        padding: '8px',
+                        boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 1px 2px rgba(9, 30, 66, 0.25)',
+                        width: '272px',
+                        height: '88px',
+                        position: 'relative'
+                    }}>
+                        <Form form={editListForm} onFinish={handleEditList}>
+                            <Form.Item
+                                name="title"
+                                style={{ marginBottom: '8px' }}
+                                rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
+                            >
+                                <Input
+                                    placeholder="Enter list name…"
+                                    style={{
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        background: '#ffffff',
+                                        padding: '6px 12px',
+                                        fontSize: '14px',
+                                        color: '#172b4d',
+                                        height: '32px',
+                                        boxShadow: 'inset 0 0 0 1px #858a94',
+                                        outline: 'none'
+                                    }}
+                                    autoFocus
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Escape') {
+                                            setEditListModalVisible(false)
+                                            setSelectedList(null)
+                                            editListForm.resetFields()
+                                        }
+                                    }}
+                                />
+                            </Form.Item>
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                height: '32px'
+                            }}>
+                                <Button
+                                    type="primary"
+                                    htmlType="submit"
+                                    loading={listsLoading}
+                                    style={{
+                                        borderRadius: '3px',
+                                        background: '#0c66e4',
+                                        border: 'none',
+                                        color: '#ffffff',
+                                        fontSize: '14px',
+                                        fontWeight: 500,
+                                        height: '32px',
+                                        padding: '0 12px',
+                                        minWidth: '73px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Update list
+                                </Button>
+                                <Button
+                                    type="text"
+                                    onClick={() => {
+                                        setEditListModalVisible(false)
+                                        setSelectedList(null)
+                                        editListForm.resetFields()
+                                    }}
+                                    style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '3px',
+                                        border: 'none',
+                                        background: 'transparent',
+                                        color: '#172b4d',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        padding: 0,
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    <CloseOutlined style={{ fontSize: '16px' }} />
+                                </Button>
+                            </div>
+                        </Form>
+                    </div>
+                </div>
+            )}
 
             {/* Delete List Modal */}
             <Modal
@@ -1082,279 +1289,829 @@ const BoardDetailPage: React.FC = () => {
             </Modal>
 
             {/* Create Task Modal */}
-            <Modal
-                title="Tạo task mới"
-                open={createTaskModalVisible}
-                onCancel={() => {
-                    setCreateTaskModalVisible(false)
-                    setSelectedList(null)
-                    createTaskForm.resetFields()
-                }}
-                footer={null}
-                width={600}
-                style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
-                styles={{
-                    header: {
-                        borderBottom: '1px solid #e4e6ea',
-                        paddingBottom: '16px',
-                        marginBottom: '24px'
-                    },
-                    body: { padding: '0' }
-                }}
-            >
-                <Form form={createTaskForm} onFinish={handleCreateTask}>
-                    <Form.Item
-                        name="title"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Tiêu đề</span>}
-                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <Input
-                            placeholder="Nhập tiêu đề task"
-                            style={{
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        name="description"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Mô tả</span>}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <TextArea
-                            rows={3}
-                            placeholder="Nhập mô tả task"
-                            style={{
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        name="due_date"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Hạn hoàn thành</span>}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <DatePicker
-                            showTime
-                            style={{
-                                width: '100%',
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Tags</span>}
-                        style={{ marginBottom: '24px' }}
-                    >
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-                            {tags.map((tag) => (
-                                <div
-                                    key={tag.id}
-                                    onClick={() => {
-                                        if (selectedTags.includes(tag.content)) {
-                                            setSelectedTags(selectedTags.filter(t => t !== tag.content))
-                                        } else {
-                                            setSelectedTags([...selectedTags, tag.content])
-                                        }
-                                    }}
-                                    style={{
-                                        background: selectedTags.includes(tag.content) ? tag.color || '#e4e6ea' : '#f4f5f7',
-                                        color: selectedTags.includes(tag.content) ? '#ffffff' : '#6b778c',
-                                        fontSize: '12px',
-                                        padding: '4px 8px',
-                                        borderRadius: '4px',
-                                        cursor: 'pointer',
-                                        border: selectedTags.includes(tag.content) ? 'none' : '1px solid #e4e6ea',
-                                        transition: 'all 0.2s ease'
-                                    }}
-                                >
-                                    {tag.content}
-                                </div>
-                            ))}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ fontSize: '12px', color: '#6b778c' }}>
-                                Click vào tag để chọn/bỏ chọn
+            {createTaskModalVisible && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: 'rgba(0, 0, 0, 0.45)',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'center',
+                        zIndex: 1000,
+                        paddingTop: '20px',
+                        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                    }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setCreateTaskModalVisible(false)
+                            setSelectedList(null)
+                            createTaskForm.resetFields()
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#f1f3f5',
+                        borderRadius: '16px',
+                        overflow: 'hidden',
+                        width: '768px',
+                        maxWidth: '90vw',
+                        maxHeight: '90vh',
+                        overflowY: 'auto'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            height: '64px',
+                            background: '#ffffff',
+                            borderBottom: '1px solid rgba(0, 0, 0, 0.1)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0 16px',
+                            position: 'relative'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                left: '50%',
+                                transform: 'translateX(-50%)'
+                            }}>
+                                <Title level={4} style={{
+                                    margin: 0,
+                                    fontSize: '20px',
+                                    fontWeight: 600,
+                                    color: '#172b4d'
+                                }}>
+                                    Create Task
+                                </Title>
                             </div>
                             <Button
-                                type="link"
-                                size="small"
+                                type="text"
+                                icon={<CloseOutlined />}
                                 onClick={() => {
-                                    const newTagContent = prompt('Nhập tên tag mới:')
-                                    if (newTagContent && newTagContent.trim()) {
-                                        // Tạo tag mới với màu mặc định
-                                        const colors = ['#ff5630', '#ffab00', '#36b37e', '#0052cc', '#6554c0', '#ff8b00']
-                                        const randomColor = colors[Math.floor(Math.random() * colors.length)]
-
-                                        // Thêm vào danh sách selectedTags
-                                        setSelectedTags([...selectedTags, newTagContent.trim()])
-
-                                        // Tạo tag trong database (nếu cần)
-                                        dispatch(createTag({
-                                            content: newTagContent.trim(),
-                                            color: randomColor,
-                                            task_id: null // Sẽ được cập nhật khi tạo task
-                                        }))
-                                    }
+                                    setCreateTaskModalVisible(false)
+                                    setSelectedList(null)
+                                    createTaskForm.resetFields()
                                 }}
-                                style={{ padding: 0, fontSize: '12px' }}
-                            >
-                                + Tạo tag mới
-                            </Button>
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    color: '#6b778c',
+                                    marginLeft: 'auto'
+                                }}
+                            />
                         </div>
-                    </Form.Item>
-                    <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-                        <Button
-                            onClick={() => setCreateTaskModalVisible(false)}
-                            style={{
-                                marginRight: 8,
+
+                        {/* Main Content */}
+                        <div style={{
+                            padding: '8px',
+                            display: 'flex',
+                            gap: '8px',
+                            minHeight: '500px'
+                        }}>
+                            {/* Left Section - Main Content */}
+                            <div style={{
+                                flex: 1,
+                                background: '#ffffff',
                                 borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                color: '#6b778c',
-                                fontWeight: 500
-                            }}
-                        >
-                            Hủy
-                        </Button>
-                        <Button
-                            type="primary"
-                            htmlType="submit"
-                            loading={tasksLoading}
-                            style={{
-                                borderRadius: '8px',
-                                background: '#0052cc',
-                                border: 'none',
-                                fontWeight: 500
-                            }}
-                        >
-                            Tạo
-                        </Button>
-                    </Form.Item>
-                </Form>
-            </Modal>
+                                padding: '16px'
+                            }}>
+                                <Form form={createTaskForm} onFinish={handleCreateTask}>
+                                    {/* Title Input */}
+                                    <Form.Item
+                                        name="title"
+                                        style={{ marginBottom: '24px' }}
+                                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
+                                    >
+                                        <Input
+                                            placeholder="Enter a title…"
+                                            style={{
+                                                height: '36px',
+                                                borderRadius: '3px',
+                                                border: '1px solid #d1d5db',
+                                                background: '#ffffff',
+                                                fontSize: '14px',
+                                                padding: '0 8px',
+                                                fontWeight: 600
+                                            }}
+                                        />
+                                    </Form.Item>
+
+                                    {/* Description */}
+                                    <Form.Item
+                                        name="description"
+                                        style={{ marginBottom: '24px' }}
+                                    >
+                                        <TextArea
+                                            rows={5}
+                                            placeholder="Add a description…"
+                                            style={{
+                                                borderRadius: '3px',
+                                                border: '1px solid #d1d5db',
+                                                background: '#ffffff',
+                                                fontSize: '14px',
+                                                padding: '8px',
+                                                resize: 'none'
+                                            }}
+                                        />
+                                    </Form.Item>
+
+                                    {/* Labels Section */}
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            marginBottom: '8px'
+                                        }}>
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px'
+                                            }}>
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                    <path fillRule="evenodd" clipRule="evenodd" d="M10.435 2L14 5.565v7.435c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V2.8c0-1.1.9-2 2-2h5.565L10.435 2zM9.5 2.5L13 6v7c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1V3c0-.6.4-1 1-1h5.5zM11 9V6.5c0-.3-.2-.5-.5-.5S10 6.2 10 6.5V9c0 .3.2.5.5.5s.5-.2.5-.5zm-5.5 0c0-.3-.2-.5-.5-.5s-.5.2-.5.5v3c0 .3.2.5.5.5s.5-.2.5-.5V9zm2-1c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5s-.5-.2-.5-.5v-5c0-.3.2-.5.5-.5z" fill="#44546f" />
+                                                </svg>
+                                            </div>
+                                            <span style={{
+                                                color: '#44546f',
+                                                fontSize: '14px',
+                                                fontWeight: 600
+                                            }}>
+                                                Labels
+                                            </span>
+                                        </div>
+                                        <div style={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            gap: '8px'
+                                        }}>
+                                            {tags.map((tag) => (
+                                                <div
+                                                    key={tag.id}
+                                                    onClick={() => {
+                                                        if (selectedTags.includes(tag.content)) {
+                                                            setSelectedTags(selectedTags.filter(t => t !== tag.content))
+                                                        } else {
+                                                            setSelectedTags([...selectedTags, tag.content])
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        height: '32px',
+                                                        borderRadius: '3px',
+                                                        background: selectedTags.includes(tag.content) ? (tag.color || '#e4e6ea') : '#f4f5f7',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        padding: '0 8px',
+                                                        fontSize: '14px',
+                                                        fontWeight: 500,
+                                                        color: selectedTags.includes(tag.content) ? '#ffffff' : '#6b778c',
+                                                        cursor: 'pointer',
+                                                        transition: 'all 0.2s ease'
+                                                    }}
+                                                >
+                                                    {tag.content}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <Button
+                                            type="text"
+                                            icon={<PlusOutlined />}
+                                            onClick={() => {
+                                                setSelectLabelModalVisible(true)
+                                            }}
+                                            style={{
+                                                marginTop: '8px',
+                                                height: '32px',
+                                                borderRadius: '3px',
+                                                background: '#f4f5f7',
+                                                border: 'none',
+                                                color: '#172b4d',
+                                                fontSize: '14px',
+                                                fontWeight: 500,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                padding: '0 8px'
+                                            }}
+                                        >
+                                            Add label
+                                        </Button>
+                                    </div>
+
+                                    {/* Save Button */}
+                                    <div style={{
+                                        marginTop: '24px',
+                                        paddingTop: '16px',
+                                        borderTop: '1px solid rgba(9, 30, 66, 0.14)'
+                                    }}>
+                                        <Button
+                                            type="primary"
+                                            htmlType="submit"
+                                            loading={tasksLoading}
+                                            style={{
+                                                background: '#0052cc',
+                                                border: 'none',
+                                                borderRadius: '3px',
+                                                height: '32px',
+                                                padding: '0 16px',
+                                                fontSize: '14px',
+                                                fontWeight: 500
+                                            }}
+                                        >
+                                            Create task
+                                        </Button>
+                                    </div>
+                                </Form>
+                            </div>
+
+                            {/* Right Section - Sidebar */}
+                            <div style={{
+                                width: '180px',
+                                background: 'transparent',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '8px'
+                            }}>
+                                {/* Time Section */}
+                                <div style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                }}>
+                                    <div style={{
+                                        color: '#44546f',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        marginBottom: '8px',
+                                        padding: '0 4px'
+                                    }}>
+                                        TIME
+                                    </div>
+                                    <Form.Item
+                                        name="due_date"
+                                        style={{ marginBottom: 0 }}
+                                    >
+                                        <DatePicker
+                                            showTime
+                                            format="MMM D, YYYY h:mm A"
+                                            style={{
+                                                width: '100%',
+                                                height: '32px',
+                                                borderRadius: '3px'
+                                            }}
+                                            placeholder="Set due date"
+                                        />
+                                    </Form.Item>
+                                </div>
+
+                                {/* Labels Section */}
+                                <div style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                }}>
+                                    <div style={{
+                                        color: '#44546f',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        marginBottom: '8px',
+                                        padding: '0 4px'
+                                    }}>
+                                        LABELS
+                                    </div>
+                                    <Button
+                                        type="text"
+                                        icon={<PlusOutlined />}
+                                        style={{
+                                            width: '100%',
+                                            height: '32px',
+                                            borderRadius: '3px',
+                                            background: '#f4f5f7',
+                                            border: 'none',
+                                            color: '#172b4d',
+                                            fontSize: '14px',
+                                            fontWeight: 500,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'flex-start',
+                                            gap: '8px'
+                                        }}
+                                        onClick={() => {
+                                            setSelectLabelModalVisible(true)
+                                        }}
+                                    >
+                                        Add label
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Edit Task Modal */}
-            <Modal
-                title="Chỉnh sửa task"
-                open={editTaskModalVisible}
-                onCancel={() => {
-                    setEditTaskModalVisible(false)
-                    setSelectedTask(null)
-                    editTaskForm.resetFields()
-                }}
-                footer={null}
-                width={600}
-                style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
-                styles={{
-                    header: {
-                        borderBottom: '1px solid #e4e6ea',
-                        paddingBottom: '16px',
-                        marginBottom: '24px'
-                    },
-                    body: { padding: '0' }
-                }}
-            >
-                <Form form={editTaskForm} onFinish={handleEditTask}>
-                    <Form.Item
-                        name="title"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Tiêu đề</span>}
-                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <Input
-                            placeholder="Nhập tiêu đề task"
-                            style={{
+            {editTaskModalVisible && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: 'rgba(0, 0, 0, 0.45)',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'center',
+                        zIndex: 1000,
+                        paddingTop: '20px',
+                        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                    }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setEditTaskModalVisible(false)
+                            setSelectedTask(null)
+                            editTaskForm.resetFields()
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#f1f3f5',
+                        borderRadius: '16px',
+                        overflow: 'hidden',
+                        width: '768px',
+                        maxWidth: '90vw',
+                        maxHeight: '90vh',
+                        overflowY: 'auto'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            height: '64px',
+                            background: '#ffffff',
+                            borderBottom: '1px solid rgba(0, 0, 0, 0.1)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0 16px',
+                            position: 'relative'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                left: '50%',
+                                transform: 'translateX(-50%)'
+                            }}>
+                                <Title level={4} style={{
+                                    margin: 0,
+                                    fontSize: '20px',
+                                    fontWeight: 600,
+                                    color: '#172b4d'
+                                }}>
+                                    {selectedTask?.title || 'Task Details'}
+                                </Title>
+                            </div>
+                            <Button
+                                type="text"
+                                icon={<CloseOutlined />}
+                                onClick={() => {
+                                    setEditTaskModalVisible(false)
+                                    setSelectedTask(null)
+                                    editTaskForm.resetFields()
+                                }}
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    color: '#6b778c',
+                                    marginLeft: 'auto'
+                                }}
+                            />
+                        </div>
+
+                        {/* Main Content */}
+                        <div style={{
+                            padding: '8px',
+                            display: 'flex',
+                            gap: '8px',
+                            minHeight: '500px'
+                        }}>
+                            {/* Left Section - Main Content */}
+                            <div style={{
+                                flex: 1,
+                                background: '#ffffff',
                                 borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        name="description"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Mô tả</span>}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <TextArea
-                            rows={3}
-                            placeholder="Nhập mô tả task"
-                            style={{
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                padding: '8px 12px',
-                                fontSize: '14px'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        name="due_date"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Hạn hoàn thành</span>}
-                        style={{ marginBottom: '20px' }}
-                    >
-                        <DatePicker
-                            showTime
-                            style={{
-                                width: '100%',
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea'
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item
-                        name="list_id"
-                        label={<span style={{ color: '#172b4d', fontWeight: 600, fontSize: '14px' }}>Danh sách</span>}
-                        style={{ marginBottom: '24px' }}
-                    >
-                        <Select
-                            placeholder="Chọn danh sách"
-                            style={{
-                                borderRadius: '8px'
-                            }}
-                        >
-                            {lists.map(list => (
-                                <Select.Option key={list.id} value={list.id}>
-                                    {list.title}
-                                </Select.Option>
-                            ))}
-                        </Select>
-                    </Form.Item>
-                    <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-                        <Button
-                            onClick={() => setEditTaskModalVisible(false)}
-                            style={{
-                                marginRight: 8,
-                                borderRadius: '8px',
-                                border: '1px solid #e4e6ea',
-                                color: '#6b778c',
-                                fontWeight: 500
-                            }}
-                        >
-                            Hủy
-                        </Button>
-                        <Button
-                            type="primary"
-                            htmlType="submit"
-                            loading={tasksLoading}
-                            style={{
-                                borderRadius: '8px',
-                                background: '#0052cc',
-                                border: 'none',
-                                fontWeight: 500
-                            }}
-                        >
-                            Cập nhật
-                        </Button>
-                    </Form.Item>
-                </Form>
-            </Modal>
+                                padding: '16px'
+                            }}>
+                                <Form form={editTaskForm} onFinish={handleEditTask}>
+                                    {/* Title Input */}
+                                    <Form.Item
+                                        name="title"
+                                        style={{ marginBottom: '24px' }}
+                                        rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
+                                    >
+                                        <Input
+                                            placeholder="Enter a title…"
+                                            style={{
+                                                height: '36px',
+                                                borderRadius: '3px',
+                                                border: '1px solid #d1d5db',
+                                                background: '#ffffff',
+                                                fontSize: '14px',
+                                                padding: '0 8px',
+                                                fontWeight: 600
+                                            }}
+                                        />
+                                    </Form.Item>
+
+                                    {/* Description */}
+                                    <Form.Item
+                                        name="description"
+                                        style={{ marginBottom: '24px' }}
+                                    >
+                                        <TextArea
+                                            rows={5}
+                                            placeholder="Add a description…"
+                                            style={{
+                                                borderRadius: '3px',
+                                                border: '1px solid #d1d5db',
+                                                background: '#ffffff',
+                                                fontSize: '14px',
+                                                padding: '8px',
+                                                resize: 'none'
+                                            }}
+                                        />
+                                    </Form.Item>
+
+                                    {/* Labels Section */}
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            marginBottom: '8px'
+                                        }}>
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px'
+                                            }}>
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                    <path fillRule="evenodd" clipRule="evenodd" d="M10.435 2L14 5.565v7.435c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V2.8c0-1.1.9-2 2-2h5.565L10.435 2zM9.5 2.5L13 6v7c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1V3c0-.6.4-1 1-1h5.5zM11 9V6.5c0-.3-.2-.5-.5-.5S10 6.2 10 6.5V9c0 .3.2.5.5.5s.5-.2.5-.5zm-5.5 0c0-.3-.2-.5-.5-.5s-.5.2-.5.5v3c0 .3.2.5.5.5s.5-.2.5-.5V9zm2-1c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5s-.5-.2-.5-.5v-5c0-.3.2-.5.5-.5z" fill="#44546f" />
+                                                </svg>
+                                            </div>
+                                            <span style={{
+                                                color: '#44546f',
+                                                fontSize: '14px',
+                                                fontWeight: 600
+                                            }}>
+                                                Labels
+                                            </span>
+                                        </div>
+                                        <div style={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            gap: '8px'
+                                        }}>
+                                            {getTaskTags(selectedTask?.id || 0).map((tag) => (
+                                                <div
+                                                    key={tag.id}
+                                                    style={{
+                                                        height: '32px',
+                                                        borderRadius: '3px',
+                                                        background: tag.color || '#e4e6ea',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        padding: '0 8px',
+                                                        fontSize: '14px',
+                                                        fontWeight: 500,
+                                                        color: '#ffffff'
+                                                    }}
+                                                >
+                                                    {tag.content}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Save Button */}
+                                    <div style={{
+                                        marginTop: '24px',
+                                        paddingTop: '16px',
+                                        borderTop: '1px solid rgba(9, 30, 66, 0.14)'
+                                    }}>
+                                        <Button
+                                            type="primary"
+                                            htmlType="submit"
+                                            loading={tasksLoading}
+                                            style={{
+                                                background: '#0052cc',
+                                                border: 'none',
+                                                borderRadius: '3px',
+                                                height: '32px',
+                                                padding: '0 16px',
+                                                fontSize: '14px',
+                                                fontWeight: 500
+                                            }}
+                                        >
+                                            Save changes
+                                        </Button>
+                                    </div>
+                                </Form>
+                            </div>
+
+                            {/* Right Section - Sidebar */}
+                            <div style={{
+                                width: '180px',
+                                background: 'transparent',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '8px'
+                            }}>
+                                {/* Time Section */}
+                                <div style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                }}>
+                                    <div style={{
+                                        color: '#44546f',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        marginBottom: '8px',
+                                        padding: '0 4px'
+                                    }}>
+                                        TIME
+                                    </div>
+                                    <Form.Item
+                                        name="due_date"
+                                        style={{ marginBottom: 0 }}
+                                    >
+                                        <DatePicker
+                                            showTime
+                                            format="MMM D, YYYY h:mm A"
+                                            style={{
+                                                width: '100%',
+                                                height: '32px',
+                                                borderRadius: '3px'
+                                            }}
+                                            placeholder="Set due date"
+                                        />
+                                    </Form.Item>
+                                </div>
+
+                                {/* Move Section */}
+                                <div style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                }}>
+                                    <div style={{
+                                        color: '#44546f',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        marginBottom: '8px',
+                                        padding: '0 4px'
+                                    }}>
+                                        MOVE
+                                    </div>
+                                    <Form.Item
+                                        name="list_id"
+                                        style={{ marginBottom: 0 }}
+                                    >
+                                        <Select
+                                            placeholder="Move to list"
+                                            style={{
+                                                width: '100%',
+                                                height: '32px'
+                                            }}
+                                        >
+                                            {lists.map(list => (
+                                                <Select.Option key={list.id} value={list.id}>
+                                                    {list.title}
+                                                </Select.Option>
+                                            ))}
+                                        </Select>
+                                    </Form.Item>
+                                </div>
+
+                                {/* Labels Section */}
+                                <div style={{
+                                    background: '#ffffff',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                }}>
+                                    <div style={{
+                                        color: '#44546f',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        marginBottom: '8px',
+                                        padding: '0 4px'
+                                    }}>
+                                        LABELS
+                                    </div>
+                                    <Button
+                                        type="text"
+                                        icon={<PlusOutlined />}
+                                        style={{
+                                            width: '100%',
+                                            height: '32px',
+                                            borderRadius: '3px',
+                                            background: '#f4f5f7',
+                                            border: 'none',
+                                            color: '#172b4d',
+                                            fontSize: '14px',
+                                            fontWeight: 500,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'flex-start',
+                                            gap: '8px'
+                                        }}
+                                        onClick={() => {
+                                            setSelectLabelModalVisible(true)
+                                        }}
+                                    >
+                                        Add label
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Select Label Modal */}
+            {selectLabelModalVisible && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: 'rgba(0, 0, 0, 0.45)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 1002,
+                        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                    }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setSelectLabelModalVisible(false)
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#ffffff',
+                        borderRadius: '8px',
+                        width: '304px',
+                        overflow: 'hidden',
+                        boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 12px 12px rgba(9, 30, 66, 0.15)'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            height: '48px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0 8px',
+                            position: 'relative'
+                        }}>
+                            <Button
+                                type="text"
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    color: '#626f86',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0
+                                }}
+                                onClick={() => {
+                                    setSelectLabelModalVisible(false)
+                                }}
+                            >
+                                <div style={{ width: '16px', height: '16px' }}>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M6 4L10 8L6 12" stroke="#626f86" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </div>
+                            </Button>
+                            <div style={{
+                                position: 'absolute',
+                                left: '50%',
+                                transform: 'translateX(-50%)',
+                                color: '#44546f',
+                                fontSize: '14px',
+                                fontWeight: 600
+                            }}>
+                                Select labels
+                            </div>
+                            <Button
+                                type="text"
+                                icon={<CloseOutlined />}
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    color: '#626f86',
+                                    padding: 0
+                                }}
+                                onClick={() => {
+                                    setSelectLabelModalVisible(false)
+                                }}
+                            />
+                        </div>
+
+                        {/* Content */}
+                        <div style={{
+                            padding: '12px',
+                            maxHeight: '400px',
+                            overflowY: 'auto'
+                        }}>
+                            {/* Existing Labels */}
+                            {tags.length > 0 ? (
+                                <div style={{ marginBottom: '12px' }}>
+                                    {tags.map((tag) => (
+                                        <div
+                                            key={tag.id}
+                                            onClick={() => handleSelectLabel(tag.content)}
+                                            style={{
+                                                height: '32px',
+                                                borderRadius: '3px',
+                                                background: selectedTags.includes(tag.content) ? (tag.color || '#e4e6ea') : 'transparent',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                padding: '0 8px',
+                                                fontSize: '14px',
+                                                fontWeight: 500,
+                                                color: selectedTags.includes(tag.content) ? '#ffffff' : '#172b4d',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s ease',
+                                                marginBottom: '4px',
+                                                border: selectedTags.includes(tag.content) ? 'none' : '1px solid #e4e6ea'
+                                            }}
+                                        >
+                                            {selectedTags.includes(tag.content) && (
+                                                <CheckOutlined style={{ marginRight: '8px', color: '#ffffff' }} />
+                                            )}
+                                            <span>{tag.content}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div style={{
+                                    color: '#6b778c',
+                                    fontSize: '14px',
+                                    padding: '20px 0',
+                                    textAlign: 'center'
+                                }}>
+                                    No labels available
+                                </div>
+                            )}
+
+                            {/* Separator */}
+                            <div style={{
+                                height: '1px',
+                                background: 'rgba(9, 30, 66, 0.14)',
+                                margin: '12px 0'
+                            }} />
+
+                            {/* Create New Label Button */}
+                            <Button
+                                type="text"
+                                icon={<PlusOutlined />}
+                                onClick={() => {
+                                    setSelectLabelModalVisible(false)
+                                    setCreateLabelModalVisible(true)
+                                }}
+                                style={{
+                                    width: '100%',
+                                    height: '32px',
+                                    borderRadius: '3px',
+                                    background: '#f4f5f7',
+                                    border: 'none',
+                                    color: '#172b4d',
+                                    fontSize: '14px',
+                                    fontWeight: 500,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'flex-start',
+                                    gap: '8px'
+                                }}
+                            >
+                                Create a new label
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Delete Task Modal */}
             <Modal
@@ -1882,6 +2639,202 @@ const BoardDetailPage: React.FC = () => {
                     </div>
                 </div>
             </Modal>
+
+            {/* Create Label Modal */}
+            {createLabelModalVisible && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: 'rgba(0, 0, 0, 0.45)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 1001,
+                        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                    }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setCreateLabelModalVisible(false)
+                            setNewLabelName('')
+                            setSelectedLabelColor('#bbf4d4')
+                        }
+                    }}
+                >
+                    <div style={{
+                        background: '#ffffff',
+                        borderRadius: '8px',
+                        width: '304px',
+                        overflow: 'hidden',
+                        boxShadow: '0 1px 3px rgba(9, 30, 66, 0.31), 0 12px 12px rgba(9, 30, 66, 0.15)'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            height: '48px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0 8px',
+                            position: 'relative'
+                        }}>
+                            <Button
+                                type="text"
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    color: '#626f86',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0
+                                }}
+                                onClick={() => {
+                                    setCreateLabelModalVisible(false)
+                                    setNewLabelName('')
+                                    setSelectedLabelColor('#bbf4d4')
+                                }}
+                            >
+                                <div style={{ width: '16px', height: '16px' }}>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M10.7619 2L14 5.2381L5.66667 13.5714L2.42857 10.3333L10.7619 2Z" stroke="#626f86" strokeWidth="0.666667" />
+                                        <path d="M6 6L10 10" stroke="#626f86" strokeWidth="0.666667" />
+                                    </svg>
+                                </div>
+                            </Button>
+                            <div style={{
+                                position: 'absolute',
+                                left: '50%',
+                                transform: 'translateX(-50%)',
+                                color: '#44546f',
+                                fontSize: '14px',
+                                fontWeight: 600
+                            }}>
+                                Create label
+                            </div>
+                            <Button
+                                type="text"
+                                icon={<CloseOutlined />}
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    color: '#626f86',
+                                    padding: 0
+                                }}
+                                onClick={() => {
+                                    setCreateLabelModalVisible(false)
+                                    setNewLabelName('')
+                                    setSelectedLabelColor('#bbf4d4')
+                                }}
+                            />
+                        </div>
+
+                        {/* Container */}
+                        <div style={{ padding: '12px' }}>
+                            <div style={{
+                                color: '#44546f',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                marginBottom: '8px'
+                            }}>
+                                Title
+                            </div>
+                            <Input
+                                value={newLabelName}
+                                onChange={(e) => setNewLabelName(e.target.value)}
+                                placeholder="Enter a title…"
+                                style={{
+                                    height: '36px',
+                                    borderRadius: '3px',
+                                    border: '1px solid #8a9299',
+                                    background: '#ffffff',
+                                    fontSize: '14px',
+                                    padding: '0 8px',
+                                    marginBottom: '24px'
+                                }}
+                            />
+
+                            <div style={{
+                                color: '#44546f',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                marginBottom: '8px'
+                            }}>
+                                Select a color
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {/* First row */}
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    {['#bbf4d4', '#f7e38d', '#fecca6', '#ffd5d5', '#dfdff7'].map((color, index) => (
+                                        <div
+                                            key={`subtle-${index}`}
+                                            onClick={() => setSelectedLabelColor(color)}
+                                            style={{
+                                                width: '50px',
+                                                height: '32px',
+                                                borderRadius: '3px',
+                                                background: color,
+                                                cursor: 'pointer',
+                                                border: selectedLabelColor === color ? '2px solid #172b4d' : 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                                {/* Second row */}
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    {['#4bce97', '#f5cd47', '#fe9730', '#f87168', '#9f8ef7'].map((color, index) => (
+                                        <div
+                                            key={`bold-${index}`}
+                                            onClick={() => setSelectedLabelColor(color)}
+                                            style={{
+                                                width: '50px',
+                                                height: '32px',
+                                                borderRadius: '3px',
+                                                background: color,
+                                                cursor: 'pointer',
+                                                border: selectedLabelColor === color ? '2px solid #172b4d' : 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Separator */}
+                            <div style={{
+                                height: '1px',
+                                background: 'rgba(9, 30, 66, 0.14)',
+                                margin: '16px 0'
+                            }} />
+
+                            {/* Create Button */}
+                            <Button
+                                type="primary"
+                                onClick={handleCreateLabel}
+                                loading={tagsLoading}
+                                style={{
+                                    background: '#0c66e4',
+                                    border: 'none',
+                                    borderRadius: '3px',
+                                    height: '32px',
+                                    padding: '0 16px',
+                                    fontSize: '14px',
+                                    fontWeight: 500
+                                }}
+                            >
+                                Create
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

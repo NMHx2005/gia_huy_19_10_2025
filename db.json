@@ -22,7 +22,7 @@
       "title": "Dự án Website",
       "description": "Quản lý tiến độ dự án website",
       "backdrop": "/images/item-4.jpg",
-      "is_starred": true,
+      "is_starred": false,
       "created_at": "2025-02-28T12:30:00Z"
     },
     {
@@ -287,6 +287,24 @@
       "id": 411,
       "task_id": 310,
       "content": "Report",
+      "color": "#52c41a"
+    },
+    {
+      "id": 1761460924089,
+      "task_id": null,
+      "content": "test",
+      "color": "#fecca6"
+    },
+    {
+      "id": 1761639720960,
+      "task_id": 1761639720893,
+      "content": "Urgent",
+      "color": "#ff4d4f"
+    },
+    {
+      "id": 1761639721019,
+      "task_id": 1761639720893,
+      "content": "Design",
       "color": "#52c41a"
     }
   ]

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Card, Typography, Button, Empty, Modal, Form, Input, Select, ColorPicker, message, Row, Col, Image, Divider } from 'antd'
 import { PlusOutlined, StarOutlined, StarFilled, EditOutlined, DeleteOutlined, ShareAltOutlined, DownloadOutlined, CalendarOutlined, AppstoreOutlined } from '@ant-design/icons'
 import { useDispatch, useSelector } from 'react-redux'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { RootState, AppDispatch } from '../store'
 import { fetchBoards, createBoard, updateBoard, deleteBoard, toggleStarBoard } from '../store/slices/boardsSlice'
 import { Board, CreateBoardRequest, UpdateBoardRequest } from '../utils/Types'
@@ -15,6 +15,7 @@ const { TextArea } = Input
 const WorkspacePage: React.FC = () => {
     const dispatch = useDispatch<AppDispatch>()
     const location = useLocation()
+    const navigate = useNavigate()
     const { boards, isLoading } = useSelector((state: RootState) => state.boards)
     const { user } = useSelector((state: RootState) => state.auth)
     const { isMobile, isTablet, isDesktop } = useResponsive()
@@ -261,6 +262,7 @@ const WorkspacePage: React.FC = () => {
                             cursor: 'pointer',
                             overflow: 'hidden'
                         }}
+                        onClick={() => navigate(`/dashboard/boards/${board.id}`)}
                         onMouseEnter={(e) => {
                             const overlay = e.currentTarget.querySelector('.board-overlay') as HTMLElement
                             const actions = e.currentTarget.querySelector('.board-actions') as HTMLElement

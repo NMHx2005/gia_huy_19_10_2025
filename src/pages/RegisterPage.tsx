@@ -1,11 +1,13 @@
 import React from 'react'
-import { Form, Input, Button, Typography, message } from 'antd'
+import { Form, Input, Button, Typography } from 'antd'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState, AppDispatch } from '../store'
 import { registerUser } from '../store/slices/authSlice'
 import { RegisterRequest } from '../utils/Types'
 import { useResponsive } from '../hooks/useResponsive'
+import { useNotification } from '../hooks/useNotification'
+import NotificationContainer from '../components/NotificationContainer'
 
 const { Title, Text } = Typography
 
@@ -14,10 +16,18 @@ const RegisterPage: React.FC = () => {
     const dispatch = useDispatch<AppDispatch>()
     const { isLoading, error } = useSelector((state: RootState) => state.auth)
     const { isMobile } = useResponsive()
+    const {
+        successToast,
+        errorToast,
+        showSuccess,
+        showError,
+        hideSuccess,
+        hideError
+    } = useNotification()
 
     const onFinish = async (values: RegisterRequest & { confirmPassword: string }) => {
         if (values.password !== values.confirmPassword) {
-            message.error('Mật khẩu xác nhận không khớp!')
+            showError('Mật khẩu xác nhận không khớp!')
             return
         }
 
@@ -27,10 +37,12 @@ const RegisterPage: React.FC = () => {
                 email: values.email,
                 password: values.password
             })).unwrap()
-            message.success('Đăng ký thành công!')
-            navigate('/login')
+            showSuccess('Đăng ký thành công!')
+            setTimeout(() => {
+                navigate('/login')
+            }, 2000) // Delay 2 giây để user thấy thông báo
         } catch (error: any) {
-            message.error(error || 'Đăng ký thất bại!')
+            showError(error || 'Đăng ký thất bại!')
         }
     }
 
@@ -239,6 +251,14 @@ const RegisterPage: React.FC = () => {
                     © 2025 - Rikkei Education
                 </div>
             </div>
+
+            {/* Notification Toasts */}
+            <NotificationContainer
+                successToast={successToast}
+                errorToast={errorToast}
+                hideSuccess={hideSuccess}
+                hideError={hideError}
+            />
         </div>
     )
 }

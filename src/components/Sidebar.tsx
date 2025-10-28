@@ -95,6 +95,11 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed: externalCollapsed, onColla
         return location.pathname
     }
 
+    // Check if we're on a board detail page
+    const isBoardDetailPage = () => {
+        return location.pathname.includes('/dashboard/boards/')
+    }
+
     return (
         <Sider
             collapsed={collapsed}
@@ -178,157 +183,163 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed: externalCollapsed, onColla
                         ))}
                     </div>
 
-                    {/* Your boards section */}
-                    <div style={{
-                        padding: isMobile ? '12px' : '16px'
-                    }}>
-                        <Text
-                            style={{
-                                fontSize: isMobile ? '12px' : '14px',
-                                fontWeight: 600,
-                                color: 'rgba(33, 37, 41, 0.75)',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                marginBottom: '8px',
-                                display: 'block'
-                            }}
-                        >
-                            Your boards
-                        </Text>
-                        {boards.slice(0, 5).map((board) => (
-                            <div
-                                key={board.id}
-                                onClick={() => navigate(`/dashboard/boards/${board.id}`)}
+                    {/* Your boards section - Only show on board detail pages */}
+                    {isBoardDetailPage() && (
+                        <div style={{
+                            padding: isMobile ? '12px' : '16px'
+                        }}>
+                            <Text
                                 style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    padding: isMobile ? '4px 6px' : '6px 8px',
-                                    marginBottom: '2px',
-                                    cursor: 'pointer',
-                                    borderRadius: '4px',
-                                    backgroundColor: location.pathname === `/dashboard/boards/${board.id}` ? '#e3f2fd' : 'transparent',
-                                    color: '#0d6efd',
-                                    transition: 'all 0.2s ease',
-                                    fontSize: isMobile ? '11px' : '13px',
-                                    fontWeight: 400
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (location.pathname !== `/dashboard/boards/${board.id}`) {
-                                        e.currentTarget.style.backgroundColor = '#f8f9fa'
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    if (location.pathname !== `/dashboard/boards/${board.id}`) {
-                                        e.currentTarget.style.backgroundColor = 'transparent'
-                                    }
-                                }}
-                            >
-                                <span style={{
-                                    marginRight: isMobile ? '6px' : '8px',
-                                    fontSize: isMobile ? '10px' : '12px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    width: isMobile ? '10px' : '12px',
-                                    height: isMobile ? '10px' : '12px',
-                                    borderRadius: '2px',
-                                    backgroundColor: board.is_starred ? '#ffd700' : '#dee2e6'
-                                }}>
-                                    {board.is_starred && '★'}
-                                </span>
-                                <span style={{
-                                    fontSize: isMobile ? '11px' : '13px',
-                                    fontWeight: 400,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    maxWidth: isMobile ? '140px' : '180px'
-                                }}>
-                                    {board.title}
-                                </span>
-                            </div>
-                        ))}
-                        {boards.length > 5 && (
-                            <div
-                                onClick={() => navigate('/dashboard')}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    padding: isMobile ? '4px 6px' : '6px 8px',
-                                    cursor: 'pointer',
-                                    borderRadius: '4px',
-                                    backgroundColor: 'transparent',
-                                    color: '#6c757d',
-                                    transition: 'all 0.2s ease',
-                                    fontSize: isMobile ? '10px' : '12px',
-                                    fontWeight: 400,
-                                    fontStyle: 'italic'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#f8f9fa'
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = 'transparent'
-                                }}
-                            >
-                                + {boards.length - 5} more boards
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Separator */}
-                    <Divider style={{
-                        margin: isMobile ? '16px 12px' : '24px 16px',
-                        borderColor: '#212529',
-                        opacity: 0.1
-                    }} />
-
-                    {/* Settings menu */}
-                    <div style={{
-                        paddingLeft: isMobile ? '12px' : '16px',
-                        paddingRight: isMobile ? '12px' : '16px'
-                    }}>
-                        {settingsItems.map((item) => (
-                            <div
-                                key={item.key}
-                                onClick={() => handleMenuClick({ key: item.key })}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    padding: isMobile ? '6px 8px' : '8px 12px',
-                                    marginBottom: '0px',
-                                    cursor: 'pointer',
-                                    borderRadius: '4px',
-                                    backgroundColor: 'transparent',
-                                    color: '#0d6efd',
-                                    transition: 'all 0.2s ease',
-                                    height: isMobile ? '36px' : '40px'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#f8f9fa'
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = 'transparent'
-                                }}
-                            >
-                                <span style={{
-                                    marginRight: isMobile ? '8px' : '12px',
-                                    fontSize: isMobile ? '14px' : '16px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                }}>
-                                    {item.icon}
-                                </span>
-                                <span style={{
                                     fontSize: isMobile ? '12px' : '14px',
-                                    fontWeight: 400
-                                }}>
-                                    {item.label}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                                    fontWeight: 600,
+                                    color: 'rgba(33, 37, 41, 0.75)',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px',
+                                    marginBottom: '8px',
+                                    display: 'block'
+                                }}
+                            >
+                                Your boards
+                            </Text>
+                            {boards.slice(0, 5).map((board) => (
+                                <div
+                                    key={board.id}
+                                    onClick={() => navigate(`/dashboard/boards/${board.id}`)}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        padding: isMobile ? '4px 6px' : '6px 8px',
+                                        marginBottom: '2px',
+                                        cursor: 'pointer',
+                                        borderRadius: '4px',
+                                        backgroundColor: location.pathname === `/dashboard/boards/${board.id}` ? '#e3f2fd' : 'transparent',
+                                        color: '#0d6efd',
+                                        transition: 'all 0.2s ease',
+                                        fontSize: isMobile ? '11px' : '13px',
+                                        fontWeight: 400
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        if (location.pathname !== `/dashboard/boards/${board.id}`) {
+                                            e.currentTarget.style.backgroundColor = '#f8f9fa'
+                                        }
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        if (location.pathname !== `/dashboard/boards/${board.id}`) {
+                                            e.currentTarget.style.backgroundColor = 'transparent'
+                                        }
+                                    }}
+                                >
+                                    <span style={{
+                                        marginRight: isMobile ? '6px' : '8px',
+                                        fontSize: isMobile ? '10px' : '12px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        width: isMobile ? '10px' : '12px',
+                                        height: isMobile ? '10px' : '12px',
+                                        borderRadius: '2px',
+                                        backgroundColor: board.is_starred ? '#ffd700' : '#dee2e6'
+                                    }}>
+                                        {board.is_starred && '★'}
+                                    </span>
+                                    <span style={{
+                                        fontSize: isMobile ? '11px' : '13px',
+                                        fontWeight: 400,
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        maxWidth: isMobile ? '140px' : '180px'
+                                    }}>
+                                        {board.title}
+                                    </span>
+                                </div>
+                            ))}
+                            {boards.length > 5 && (
+                                <div
+                                    onClick={() => navigate('/dashboard')}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        padding: isMobile ? '4px 6px' : '6px 8px',
+                                        cursor: 'pointer',
+                                        borderRadius: '4px',
+                                        backgroundColor: 'transparent',
+                                        color: '#6c757d',
+                                        transition: 'all 0.2s ease',
+                                        fontSize: isMobile ? '10px' : '12px',
+                                        fontWeight: 400,
+                                        fontStyle: 'italic'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.backgroundColor = 'transparent'
+                                    }}
+                                >
+                                    + {boards.length - 5} more boards
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Separator - Only show when not on board detail page */}
+                    {!isBoardDetailPage() && (
+                        <Divider style={{
+                            margin: isMobile ? '16px 12px' : '24px 16px',
+                            borderColor: '#212529',
+                            opacity: 0.1
+                        }} />
+                    )}
+
+                    {/* Settings menu - Only show when not on board detail page */}
+                    {!isBoardDetailPage() && (
+                        <div style={{
+                            paddingLeft: isMobile ? '12px' : '16px',
+                            paddingRight: isMobile ? '12px' : '16px'
+                        }}>
+                            {settingsItems.map((item) => (
+                                <div
+                                    key={item.key}
+                                    onClick={() => handleMenuClick({ key: item.key })}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        padding: isMobile ? '6px 8px' : '8px 12px',
+                                        marginBottom: '0px',
+                                        cursor: 'pointer',
+                                        borderRadius: '4px',
+                                        backgroundColor: 'transparent',
+                                        color: '#0d6efd',
+                                        transition: 'all 0.2s ease',
+                                        height: isMobile ? '36px' : '40px'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.backgroundColor = '#f8f9fa'
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.backgroundColor = 'transparent'
+                                    }}
+                                >
+                                    <span style={{
+                                        marginRight: isMobile ? '8px' : '12px',
+                                        fontSize: isMobile ? '14px' : '16px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}>
+                                        {item.icon}
+                                    </span>
+                                    <span style={{
+                                        fontSize: isMobile ? '12px' : '14px',
+                                        fontWeight: 400
+                                    }}>
+                                        {item.label}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
 

@@ -1,11 +1,13 @@
 import React from 'react'
-import { Form, Input, Button, Typography, message, Checkbox } from 'antd'
+import { Form, Input, Button, Typography, Checkbox } from 'antd'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState, AppDispatch } from '../store'
 import { loginUser } from '../store/slices/authSlice'
 import { LoginRequest } from '../utils/Types'
 import { useResponsive } from '../hooks/useResponsive'
+import { useNotification } from '../hooks/useNotification'
+import NotificationContainer from '../components/NotificationContainer'
 
 const { Title, Text } = Typography
 
@@ -14,14 +16,24 @@ const LoginPage: React.FC = () => {
     const dispatch = useDispatch<AppDispatch>()
     const { isLoading, error } = useSelector((state: RootState) => state.auth)
     const { isMobile } = useResponsive()
+    const {
+        successToast,
+        errorToast,
+        showSuccess,
+        showError,
+        hideSuccess,
+        hideError
+    } = useNotification()
 
     const onFinish = async (values: LoginRequest) => {
         try {
             await dispatch(loginUser(values)).unwrap()
-            message.success('Đăng nhập thành công!')
-            navigate('/dashboard')
+            showSuccess('Đăng nhập thành công!')
+            setTimeout(() => {
+                navigate('/dashboard')
+            }, 2000) // Delay 2 giây để user thấy thông báo
         } catch (error: any) {
-            message.error(error || 'Đăng nhập thất bại!')
+            showError(error || 'Đăng nhập thất bại!')
         }
     }
 
@@ -210,6 +222,14 @@ const LoginPage: React.FC = () => {
                     © 2025 - Rikkei Education
                 </div>
             </div>
+
+            {/* Notification Toasts */}
+            <NotificationContainer
+                successToast={successToast}
+                errorToast={errorToast}
+                hideSuccess={hideSuccess}
+                hideError={hideError}
+            />
         </div>
     )
 }
